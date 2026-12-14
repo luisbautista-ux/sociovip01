@@ -88,7 +88,9 @@ ${businessList}
     { role: "system", content: systemPrompt },
     ...input.history.map(m => ({
       role: m.role === "user" ? "user" : "assistant",
-      content: m.content
+      content: m.role === "assistant"
+        ? JSON.stringify({ content: m.content, suggestions: [] })
+        : m.content
     })),
     { role: "user", content: input.message }
   ];
@@ -112,20 +114,30 @@ ${businessList}
     if (!response.ok) throw new Error(`Error en DeepSeek: ${response.status}`);
 
     const data = await response.json();
-    const text = data?.choices?.[0]?.message?.content;
+    const rawText = data?.choices?.[0]?.message?.content;
+    const text = typeof rawText === "string" ? rawText.trim() : "";
 
-    let parsedText = { content: "¡Hola! Soy tu Agente SocioVip. ¿En qué puedo ayudarte?", suggestions: [] as string[] };
-    try {
-      if (text) {
-        parsedText = JSON.parse(text);
+    const fallbackContent = "¡Hola! Soy tu Agente SocioVip. ¿En qué puedo ayudarte?";
+    let parsedText: { content?: string; suggestions?: string[] } = { content: fallbackContent, suggestions: [] };
+
+    if (text) {
+      const cleanedJson = text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+      try {
+        const parsed = JSON.parse(cleanedJson);
+        parsedText = {
+          content: typeof parsed?.content === "string" && parsed.content.trim()
+            ? parsed.content.trim()
+            : fallbackContent,
+          suggestions: Array.isArray(parsed?.suggestions) ? parsed.suggestions : []
+        };
+      } catch (e) {
+        console.error("Error parsing JSON from DeepSeek:", e);
+        parsedText = { content: text, suggestions: [] };
       }
-    } catch (e) {
-      console.error("Error parsing JSON from DeepSeek:", e);
-      parsedText = { content: text || parsedText.content, suggestions: [] };
     }
 
     return {
-      content: parsedText.content,
+      content: parsedText.content || fallbackContent,
       suggestions: parsedText.suggestions || []
     };
   } catch (error: any) {
