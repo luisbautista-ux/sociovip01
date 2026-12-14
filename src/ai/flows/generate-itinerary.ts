@@ -27,14 +27,14 @@ Instrucciones EXTREMADAMENTE ESTRICTAS para tu respuesta:
   `;
 
   try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
+        'Authorization': `Bearer ${process.env.DEEPSEEK_API_KEY}`
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "deepseek-chat",
         messages: [
           { role: "system", content: "Eres el conserje VIP de SocioVIP, experto en experiencias exclusivas y atención personalizada paso a paso." },
           { role: "user", content: prompt }
@@ -45,14 +45,14 @@ Instrucciones EXTREMADAMENTE ESTRICTAS para tu respuesta:
     });
 
     if (!response.ok) {
-      throw new Error("Groq API Error");
+      throw new Error(`DeepSeek API Error: ${response.status}`);
     }
 
     const data = await response.json();
     return { itineraryText: data.choices?.[0]?.message?.content || "¡Estoy listo para ayudarte!" };
 
   } catch (error: any) {
-    console.error("Groq Itinerary Error:", error.message);
+    console.error("DeepSeek Itinerary Error:", error.message);
     return { itineraryText: "Dime qué tipo de experiencia buscas y te armaré el mejor plan." };
   }
 }

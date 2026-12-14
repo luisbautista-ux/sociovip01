@@ -94,14 +94,14 @@ ${businessList}
   ];
 
   try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
+        'Authorization': `Bearer ${process.env.DEEPSEEK_API_KEY}`
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "deepseek-chat",
         messages: messages,
         temperature: 0.3,
         max_tokens: 1024,
@@ -109,7 +109,7 @@ ${businessList}
       })
     });
 
-    if (!response.ok) throw new Error("Error en Groq");
+    if (!response.ok) throw new Error(`Error en DeepSeek: ${response.status}`);
 
     const data = await response.json();
     const text = data?.choices?.[0]?.message?.content;
@@ -120,7 +120,7 @@ ${businessList}
         parsedText = JSON.parse(text);
       }
     } catch (e) {
-      console.error("Error parsing JSON from Groq:", e);
+      console.error("Error parsing JSON from DeepSeek:", e);
       parsedText = { content: text || parsedText.content, suggestions: [] };
     }
 
@@ -129,7 +129,7 @@ ${businessList}
       suggestions: parsedText.suggestions || []
     };
   } catch (error: any) {
-    console.error("Groq Chat Error:", error.message);
+    console.error("DeepSeek Chat Error:", error.message);
     return { content: "Estamos experimentando mucha demanda, pero dime qué tipo de experiencia buscas.", suggestions: [] };
   }
 }

@@ -12,3 +12,6 @@ run:
   maxInstances: 2
   minInstances: 0
   concurrency: 80
+env:
+  - variable: DEEPSEEK_API_KEY
+    secret: DEEPSEEK_API_KEY
