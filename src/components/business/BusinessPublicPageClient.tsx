@@ -649,29 +649,10 @@ const handleNewUserSubmitInModal: SubmitHandler<NewQrClientFormData> = async (fo
             throw new Error(result.error || 'Ocurrió un error al registrar el nuevo cliente.');
         }
         
-        const freshEntityData = await getFreshEntityData(activeEntityForQr.id);
-        const clientForQr: QrClient = result.clientData;
-        const ticketType = freshEntityData.ticketTypes?.find(t => t.id === validatedCodeObject.ticketTypeId);
-        const qrCodeDetails: QrCodeData["promotion"] = {
-            id: freshEntityData.id,
-            title: freshEntityData.name,
-            description: freshEntityData.description,
-            validUntil: freshEntityData.endDate,
-            imageUrl: freshEntityData.imageUrl || "",
-            promoCode: validatedCodeObject.value,
-            qrValue: validatedCodeObject.id,
-            aiHint: freshEntityData.aiHint || "",
-            type: freshEntityData.type,
-            termsAndConditions: freshEntityData.termsAndConditions,
-            qrTemplateImageUrl: freshEntityData.qrTemplateImageUrl,
-            qrTemplateLayout: freshEntityData.qrTemplateLayout,
-            ticketType: ticketType ? { name: ticketType.name, cost: ticketType.cost, color: ticketType.color } : undefined,
-        };
-  
-        setQrData({ user: clientForQr, promotion: qrCodeDetails, code: validatedCodeObject.id, status: "redeemed" });
+        const finalCodeObject = result.code || validatedCodeObject;
         setShowDniModal(false);
-        setPageViewState("qrDisplay");
-        toast({ title: "Registro Exitoso", description: "Cliente registrado. Generando QR." });
+        toast({ title: "Registro Exitoso", description: "Cliente registrado. Generando QR..." });
+        router.push(`/qr/${finalCodeObject.id}`);
 
     } catch (e: any) {
       toast({ title: "Error de Registro", description: "No se pudo registrar al cliente. " + e.message, variant: "destructive" });
