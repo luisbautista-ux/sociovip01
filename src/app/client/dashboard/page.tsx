@@ -63,7 +63,16 @@ export default function ClientDashboardPage() {
   }, [fetchAssignedBusinesses]);
   
   useEffect(() => {
-    setQrCodeImage(null);
+    if (currentUser?.uid) {
+      QRCode.toDataURL(currentUser.uid, { width: 400, errorCorrectionLevel: 'H', margin: 1 }, (err, url) => {
+        if (err) {
+          console.error("Failed to generate QR code:", err);
+          setQrCodeImage(null);
+        } else {
+          setQrCodeImage(url);
+        }
+      });
+    }
   }, [currentUser]);
 
   const handleDownloadQrCard = async () => {

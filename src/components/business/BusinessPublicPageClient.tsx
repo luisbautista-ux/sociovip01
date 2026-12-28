@@ -424,13 +424,6 @@ export default function BusinessPublicPageClient({ customUrlPath }: { customUrlP
 
 
 const handleSpecificCodeSubmit = async (entity: BusinessManagedEntity, codeInputValue: string) => {
-  toast({
-    title: "Error al generar QR",
-    description: "No se pueden generar códigos QR en este momento.",
-    variant: "destructive",
-  });
-  return;
-
   const codeToValidate = normalizeCode(codeInputValue);
 
   if (codeToValidate.length !== 9) {
@@ -493,13 +486,6 @@ const handleSpecificCodeSubmit = async (entity: BusinessManagedEntity, codeInput
 };
 
 const handlePublicAccessSubmit = (entity: BusinessManagedEntity) => {
-    toast({
-      title: "Error al generar QR",
-      description: "No se pueden generar códigos QR en este momento.",
-      variant: "destructive",
-    });
-    return;
-
     if (!isEntityCurrentlyActivatable(entity)) {
         toast({ title: "Evento no disponible", description: "Este evento no está vigente en este momento.", variant: "destructive" });
         return;

@@ -23,11 +23,6 @@ const RedeemCodeSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    return NextResponse.json(
-      { error: 'Error al generar el código QR.' },
-      { status: 503 }
-    );
-
     const body = await request.json();
     const validation = RedeemCodeSchema.safeParse(body);
 
