@@ -24,7 +24,7 @@ const RedeemCodeSchema = z.object({
 export async function POST(request: Request) {
   try {
     return NextResponse.json(
-      { error: 'Error al generar el código QR. Servicio temporalmente no disponible.' },
+      { error: 'Error al generar el código QR.' },
       { status: 503 }
     );
 
