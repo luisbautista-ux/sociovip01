@@ -463,8 +463,14 @@ const handleSpecificCodeSubmit = async (entity: BusinessManagedEntity, codeInput
     
     const codes: any[] = Array.isArray(realTimeEntityData.generatedCodes) ? realTimeEntityData.generatedCodes : [];
     const foundCodeObject = codes.find((c) => extractCodeString(c) === codeToValidate);
+    const codeStatus = String(foundCodeObject?.status ?? foundCodeObject?.estado ?? "").toLowerCase();
+    const isAlreadyRedeemed = Boolean(foundCodeObject) && (
+      codeStatus === "redeemed" ||
+      codeStatus === "used" ||
+      Boolean(foundCodeObject?.used ?? foundCodeObject?.redeemed ?? foundCodeObject?.isUsed)
+    );
 
-    if (foundCodeObject && isCodeAvailableForUse(foundCodeObject)) {
+    if (foundCodeObject && (isCodeAvailableForUse(foundCodeObject) || isAlreadyRedeemed)) {
       setActiveEntityForQr(realTimeEntityData);
       setValidatedCodeObject(foundCodeObject);
       setCurrentStepInModal("enterDni");
@@ -568,6 +574,16 @@ const handleDniSubmitInModal: SubmitHandler<DniFormValues> = async (data) => {
         }
 
         if (result.action === 'newUser') {
+            const validatedStatus = String((validatedCodeObject as any)?.status ?? (validatedCodeObject as any)?.estado ?? "").toLowerCase();
+            if (validatedStatus === 'redeemed' || validatedStatus === 'used') {
+                toast({
+                    title: "Código ya utilizado",
+                    description: "Este código ya fue canjeado con otro número de documento.",
+                    variant: "destructive",
+                });
+                resetQrFlow();
+                return;
+            }
             newQrClientForm.reset({ name: "", surname: "", phone: "", dob: undefined, dni: docNumberCleaned });
             setCurrentStepInModal("newUserForm");
             
