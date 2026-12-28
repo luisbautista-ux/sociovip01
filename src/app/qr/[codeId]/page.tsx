@@ -45,6 +45,8 @@ export default function QrDisplayPage() {
     setIsLoading(true);
     setError(null);
     try {
+      throw new Error("No se pudo generar la imagen del código QR.");
+
       // 1. Find the entity containing the code
       const q = query(collection(db, "businessEntities"));
       const querySnapshot = await getDocs(q);
