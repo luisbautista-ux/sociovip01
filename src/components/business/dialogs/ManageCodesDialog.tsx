@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import type { BusinessManagedEntity, GeneratedCode, Business } from "@/lib/types";
+import type { BusinessManagedEntity, GeneratedCode, Business, TicketType } from "@/lib/types";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { PlusCircle, Trash2, ChevronDown, ChevronUp, AlertTriangle, Loader2 } from "lucide-react";
@@ -53,13 +53,15 @@ function groupAndSortCodes(codesToSort: GeneratedCode[] | undefined): ProcessedC
     let j = i + 1;
     
     const currentObservation = currentCode.observation === undefined ? null : currentCode.observation;
+    const currentTicketTypeId = currentCode.ticketTypeId || null;
     const currentGeneratedTimeSignature = `${new Date(currentCode.generatedDate || 0).toISOString().substring(0, 19)}-${currentCode.generatedByName || 'unknown'}`;
 
     while (
       j < sortedCodes.length &&
       sortedCodes[j] && 
       `${new Date(sortedCodes[j].generatedDate || 0).toISOString().substring(0, 19)}-${sortedCodes[j].generatedByName || 'unknown'}` === currentGeneratedTimeSignature &&
-      (sortedCodes[j].observation === undefined ? null : sortedCodes[j].observation) === currentObservation
+      (sortedCodes[j].observation === undefined ? null : sortedCodes[j].observation) === currentObservation &&
+      (sortedCodes[j].ticketTypeId || null) === currentTicketTypeId
     ) {
       currentBatch.push(sortedCodes[j]);
       j++;
@@ -117,6 +119,7 @@ export function ManageCodesDialog({
     businessPersonalPhone,
 }: ManageCodesDialogProps) {
   const [internalCodes, setInternalCodes] = useState<GeneratedCode[]>([]);
+  const [ticketTypes, setTicketTypes] = useState<TicketType[]>([]);
   const [isLoadingCodes, setIsLoadingCodes] = useState(false);
   const [businessDetails, setBusinessDetails] = useState<Business | null>(null);
   const { toast } = useToast();
@@ -139,6 +142,7 @@ export function ManageCodesDialog({
           ? (latestEntityData.generatedCodes || []).filter(c => c.generatedByUid === currentUserProfileUid)
           : (latestEntityData.generatedCodes || []);
         setInternalCodes([...codesToDisplay]);
+        setTicketTypes(latestEntityData.ticketTypes || entity.ticketTypes || []);
 
         // Fetch business details to get customUrlPath
         if (latestEntityData.businessId) {
@@ -280,6 +284,22 @@ export function ManageCodesDialog({
 
   if (!entity) return null; 
 
+  const ticketTypeMap = new Map((ticketTypes.length > 0 ? ticketTypes : (entity.ticketTypes || [])).map(t => [t.id, t]));
+
+  const renderTicketColorDot = (ticketTypeId?: string) => {
+    if (!ticketTypeId) return null;
+    const ticketType = ticketTypeMap.get(ticketTypeId);
+    if (!ticketType) return null;
+    return (
+      <span
+        className="inline-block w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
+        style={{ backgroundColor: ticketType.color || '#888888' }}
+        title={ticketType.name}
+        aria-label={ticketType.name}
+      />
+    );
+  };
+
   const renderCodeRow = (code: GeneratedCode | undefined, isInsideBatch = false, batchId?: string) => {
     if (!code || !code.id) {
         console.warn("ManageCodesDialog: Attempted to render a code without a valid ID.", code);
@@ -297,7 +317,8 @@ export function ManageCodesDialog({
         )}
     >
       <TableCell className={cn("font-mono py-1.5 px-2", isInsideBatch && "pl-4")}>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+            {renderTicketColorDot(code.ticketTypeId)}
             <span>{code.value}</span>
              <Button
                 variant="ghost"
@@ -350,6 +371,20 @@ export function ManageCodesDialog({
           </Button>
         </div>
 
+        {ticketTypeMap.size > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {Array.from(ticketTypeMap.values()).map((tt) => (
+              <span key={tt.id} className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
+                  style={{ backgroundColor: tt.color || '#888888' }}
+                />
+                <span>{tt.name}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
         {isLoadingCodes ? (
           <div className="flex justify-center items-center h-[50vh]">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -382,7 +417,10 @@ export function ManageCodesDialog({
                                 <div className="flex items-center">
                                 {isExpanded ? <ChevronUp className="h-3.5 w-3.5 mr-2 shrink-0" /> : <ChevronDown className="h-3.5 w-3.5 mr-2 shrink-0" />}
                                 <div className="flex flex-col">
-                                    <span className="font-semibold">Lote de {item.codesInBatch.length} códigos</span>
+                                    <span className="font-semibold flex items-center gap-1.5">
+                                      {renderTicketColorDot(item.codesInBatch[0]?.ticketTypeId)}
+                                      Lote de {item.codesInBatch.length} códigos
+                                    </span>
                                     {!isPromoterView && <span className="text-muted-foreground text-[11px]">Creado por: {item.generatedByName}</span>}
                                 </div>
                                 </div>
