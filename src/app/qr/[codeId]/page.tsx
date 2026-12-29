@@ -385,8 +385,13 @@ export default function QrDisplayPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-loader">
         <div className="flex flex-col items-center justify-center text-center">
-          <div className="relative p-[2px] rounded-2xl shadow-2xl bg-white/95 animate-drop-in animate-float mb-6 max-w-[85vw]">
-            <SocioVipLogo size={240} variant="pill" />
+          <div className="relative animate-drop-in animate-float mb-6 max-w-[85vw]">
+            <SocioVipLogo 
+              size={180} 
+              variant="pill" 
+              pillPadding="py-0 px-[1.5%]" 
+              className="!aspect-[1.6/1] !h-auto object-fill border-[1px] border-white/95 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.3)] drop-shadow-lg" 
+            />
           </div>
           <p className="mt-4 text-lg font-semibold text-white/90">Generando tu entrada QR, por favor espera...</p>
           <p className="mt-1 text-sm text-white/80">No cierres esta ventana.</p>
