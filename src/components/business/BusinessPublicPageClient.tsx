@@ -470,7 +470,16 @@ const handleSpecificCodeSubmit = async (entity: BusinessManagedEntity, codeInput
       Boolean(foundCodeObject?.used ?? foundCodeObject?.redeemed ?? foundCodeObject?.isUsed)
     );
 
-    if (foundCodeObject && (isCodeAvailableForUse(foundCodeObject) || isAlreadyRedeemed)) {
+    if (foundCodeObject && isAlreadyRedeemed) {
+      toast({
+        title: "¡QR Recuperado!",
+        description: "Redirigiendo a tu entrada QR...",
+      });
+      router.push(`/qr/${foundCodeObject.id}`);
+      return;
+    }
+
+    if (foundCodeObject && isCodeAvailableForUse(foundCodeObject)) {
       setActiveEntityForQr(realTimeEntityData);
       setValidatedCodeObject(foundCodeObject);
       setCurrentStepInModal("enterDni");
@@ -574,16 +583,6 @@ const handleDniSubmitInModal: SubmitHandler<DniFormValues> = async (data) => {
         }
 
         if (result.action === 'newUser') {
-            const validatedStatus = String((validatedCodeObject as any)?.status ?? (validatedCodeObject as any)?.estado ?? "").toLowerCase();
-            if (validatedStatus === 'redeemed' || validatedStatus === 'used') {
-                toast({
-                    title: "Código ya utilizado",
-                    description: "Este código ya fue canjeado con otro número de documento.",
-                    variant: "destructive",
-                });
-                resetQrFlow();
-                return;
-            }
             newQrClientForm.reset({ name: "", surname: "", phone: "", dob: undefined, dni: docNumberCleaned });
             setCurrentStepInModal("newUserForm");
             
