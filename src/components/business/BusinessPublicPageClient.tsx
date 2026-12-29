@@ -5,6 +5,7 @@ import NextImage from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Card,
   CardContent,
@@ -169,6 +170,9 @@ const newQrClientSchema = z.object({
   phone: z.string().regex(/^9\d{8}$/, "El celular debe tener 9 dígitos y empezar con 9."),
   dob: z.date({ required_error: "Fecha de nacimiento es requerida." }),
   dni: z.string().min(7, "DNI/CE debe tener al menos 7 caracteres.").max(15, "DNI/CE no debe exceder 15 caracteres."),
+  acceptPrivacy: z.boolean().refine((val) => val === true, {
+    message: "Por favor, marca esta casilla para continuar.",
+  }),
 });
 
 type NewQrClientFormData = z.infer<typeof newQrClientSchema>;
@@ -246,7 +250,7 @@ export default function BusinessPublicPageClient({ customUrlPath }: { customUrlP
 
   const newQrClientForm = useForm<NewQrClientFormData>({
     resolver: zodResolver(newQrClientSchema),
-    defaultValues: { name: "", surname: "", phone: "", dob: undefined, dni: "" },
+    defaultValues: { name: "", surname: "", phone: "", dob: undefined, dni: "", acceptPrivacy: false },
   });
 
   const fetchBusinessDataByCustomUrl = useCallback(async () => {
@@ -583,7 +587,7 @@ const handleDniSubmitInModal: SubmitHandler<DniFormValues> = async (data) => {
         }
 
         if (result.action === 'newUser') {
-            newQrClientForm.reset({ name: "", surname: "", phone: "", dob: undefined, dni: docNumberCleaned });
+            newQrClientForm.reset({ name: "", surname: "", phone: "", dob: undefined, dni: docNumberCleaned, acceptPrivacy: false });
             setCurrentStepInModal("newUserForm");
             
             setIsConsultingDni(true);
@@ -1798,6 +1802,32 @@ const handleNewUserSubmitInModal: SubmitHandler<NewQrClientFormData> = async (fo
                     </FormItem>
                   )}
                 />
+                <FormField
+                  control={newQrClientForm.control}
+                  name="acceptPrivacy"
+                  render={({ field }) => (
+                    <FormItem className="pt-1">
+                      <div className="flex items-start space-x-2.5">
+                        <FormControl>
+                          <Checkbox
+                            id="acceptPrivacy"
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            disabled={isLoadingQrFlow || isConsultingDni}
+                            className="mt-0.5"
+                          />
+                        </FormControl>
+                        <label
+                          htmlFor="acceptPrivacy"
+                          className="text-xs leading-relaxed text-muted-foreground cursor-pointer select-none"
+                        >
+                          Autorizo el uso de mis datos para generar mi entrada QR y recibir información o beneficios exclusivos. Tu privacidad está protegida. <span className="text-destructive">*</span>
+                        </label>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <ShadcnDialogFooter className="pt-3 gap-2">
                   <Button
                     type="button"
@@ -1809,7 +1839,7 @@ const handleNewUserSubmitInModal: SubmitHandler<NewQrClientFormData> = async (fo
                     }}
                     onClick={() => {
                       setCurrentStepInModal("enterDni");
-                      newQrClientForm.reset({ dni: enteredDni });
+                      newQrClientForm.reset({ dni: enteredDni, acceptPrivacy: false });
                       dniForm.setValue("docNumber", enteredDni);
                     }}
                     disabled={isLoadingQrFlow || isConsultingDni}
