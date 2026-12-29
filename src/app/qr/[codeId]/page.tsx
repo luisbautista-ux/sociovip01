@@ -390,7 +390,7 @@ export default function QrDisplayPage() {
               size={180} 
               variant="pill" 
               pillPadding="py-0 px-[1.5%]" 
-              className="!aspect-[1.6/1] !h-auto object-fill border-[1px] border-white/95 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.3)] drop-shadow-lg" 
+              className="!aspect-[1.6/1] !w-[180px] !h-[112px] object-fill border-[1px] border-white/95 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.3)] drop-shadow-lg" 
             />
           </div>
           <p className="mt-4 text-lg font-semibold text-white/90">Generando tu entrada QR, por favor espera...</p>
