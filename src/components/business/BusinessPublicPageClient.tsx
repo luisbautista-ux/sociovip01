@@ -164,11 +164,39 @@ const DniEntrySchema = z.object({
 });
 type DniFormValues = z.infer<typeof DniEntrySchema>;
 
+const formatDobInput = (raw: string): string => {
+  const digits = raw.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+};
+
+const parseValidDob = (value: string): Date | null => {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2025) {
+    return null;
+  }
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+  return date;
+};
+
 const newQrClientSchema = z.object({
   name: z.string().min(2, { message: "Nombre es requerido." }),
   surname: z.string().min(2, { message: "Apellido es requerido." }),
   phone: z.string().regex(/^9\d{8}$/, "El celular debe tener 9 dígitos y empezar con 9."),
-  dob: z.date({ required_error: "Fecha de nacimiento es requerida." }),
+  dob: z
+    .string()
+    .min(1, "Fecha de nacimiento es requerida.")
+    .refine((val) => parseValidDob(val) !== null, {
+      message: "Ingresa una fecha válida (DD/MM/AAAA, año 1900-2025).",
+    }),
   dni: z.string().min(7, "DNI/CE debe tener al menos 7 caracteres.").max(15, "DNI/CE no debe exceder 15 caracteres."),
   acceptPrivacy: z.boolean().refine((val) => val === true, {
     message: "Por favor, marca esta casilla para continuar.",
@@ -250,7 +278,7 @@ export default function BusinessPublicPageClient({ customUrlPath }: { customUrlP
 
   const newQrClientForm = useForm<NewQrClientFormData>({
     resolver: zodResolver(newQrClientSchema),
-    defaultValues: { name: "", surname: "", phone: "", dob: undefined, dni: "", acceptPrivacy: false },
+    defaultValues: { name: "", surname: "", phone: "", dob: "", dni: "", acceptPrivacy: false },
   });
 
   const fetchBusinessDataByCustomUrl = useCallback(async () => {
@@ -587,7 +615,7 @@ const handleDniSubmitInModal: SubmitHandler<DniFormValues> = async (data) => {
         }
 
         if (result.action === 'newUser') {
-            newQrClientForm.reset({ name: "", surname: "", phone: "", dob: undefined, dni: docNumberCleaned, acceptPrivacy: false });
+            newQrClientForm.reset({ name: "", surname: "", phone: "", dob: "", dni: docNumberCleaned, acceptPrivacy: false });
             setCurrentStepInModal("newUserForm");
             
             setIsConsultingDni(true);
@@ -606,9 +634,9 @@ const handleDniSubmitInModal: SubmitHandler<DniFormValues> = async (data) => {
                     }
 
                     if (apiData.fechaNacimiento) {
-                        const parsedDate = parse(apiData.fechaNacimiento, 'dd/MM/yyyy', new Date());
-                        if (!isNaN(parsedDate.getTime())) {
-                            newQrClientForm.setValue('dob', parsedDate);
+                        const formattedDob = formatDobInput(apiData.fechaNacimiento);
+                        if (parseValidDob(formattedDob)) {
+                            newQrClientForm.setValue('dob', formattedDob);
                         }
                     }
                 } else {
@@ -644,6 +672,12 @@ const handleNewUserSubmitInModal: SubmitHandler<NewQrClientFormData> = async (fo
       return;
     }
 
+    const parsedDob = parseValidDob(formData.dob);
+    if (!parsedDob) {
+      toast({ title: "Fecha inválida", description: "Ingresa una fecha de nacimiento válida (DD/MM/AAAA).", variant: "destructive" });
+      return;
+    }
+
     setIsLoadingQrFlow(true);
     try {
         const response = await fetch('/api/redeem-code', {
@@ -658,7 +692,7 @@ const handleNewUserSubmitInModal: SubmitHandler<NewQrClientFormData> = async (fo
                     name: formData.name,
                     surname: formData.surname,
                     phone: formData.phone,
-                    dob: formData.dob.toISOString()
+                    dob: parsedDob.toISOString()
                 }
             })
         });
@@ -1763,41 +1797,21 @@ const handleNewUserSubmitInModal: SubmitHandler<NewQrClientFormData> = async (fo
                       <FormLabel>
                         Fecha de Nacimiento <span className="text-destructive">*</span>
                       </FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn("w-full pl-3 text-left font-normal border-2", !field.value && "text-muted-foreground")}
-                              disabled={isLoadingQrFlow || isConsultingDni}
-                            >
-                              {field.value ? format(field.value, "d MMMM yyyy", { locale: es }) : <span>Selecciona tu fecha</span>}
-                              <CalendarDays className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <DayPicker
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            locale={es}
-                            captionLayout="dropdown"
-                            fromYear={1920}
-                            toYear={new Date().getFullYear() - 10}
-                            disabled={(date) =>
-                              date > new Date(new Date().setFullYear(new Date().getFullYear() - 10)) || date < new Date("1920-01-01")
-                            }
-                            initialFocus
-                            style={{
-                              "--rdp-accent-color": businessDetails.secondaryColor || "#ccffbc",
-                              "--rdp-background-color": `${businessDetails.secondaryColor || "#ccffbc"}40`,
-                              "--rdp-outline": `2px solid ${businessDetails.secondaryColor || "#ccffbc"}`,
-                              "--rdp-outline-focus": `2px solid ${businessDetails.secondaryColor || "#ccffbc"}`
-                            } as React.CSSProperties}
-                          />
-                        </PopoverContent>
-                      </Popover>
+                      <FormControl>
+                        <Input
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="00/00/0000"
+                          maxLength={10}
+                          value={field.value}
+                          onChange={(e) => field.onChange(formatDobInput(e.target.value))}
+                          className="border-2"
+                          disabled={isLoadingQrFlow || isConsultingDni}
+                        />
+                      </FormControl>
+                      <p className="text-[11px] text-muted-foreground">
+                        día/mes/año (ej. 15/08/1998)
+                      </p>
                       <FormMessage />
                     </FormItem>
                   )}
